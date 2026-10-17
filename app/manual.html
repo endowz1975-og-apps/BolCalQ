@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fbf">
+<title>BolCalQ 使い方</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #fff; --ink: #1c2430; --muted: #6b7686; --line: #dbe1ea;
+    --accent: #1f5fbf; --accent-soft: #e6eefb; --warn: #8a5a00; --warn-bg: #fff4d6; --ok: #1d8a4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151b; --panel: #1a2029; --ink: #e8edf4; --muted: #93a0b2; --line: #2b3441;
+      --accent: #5b9bff; --accent-soft: #1e2c44; --warn: #f0c36a; --warn-bg: #3a2f12; --ok: #4cc58a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.75; font: 15px/1.75 system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
+  header .brand { font-weight: 700; color: var(--accent); }
+  header .ttl { flex: 1; color: var(--muted); font-size: 14px; }
+  header a.back { text-decoration: none; background: var(--accent); color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
+  nav.toc { position: sticky; top: 64px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  nav.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-weight: 600; }
+  nav.toc a { display: block; padding: 3px 0; color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  main section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 20px 14px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 18px 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--accent-soft); }
+  h3 { font-size: 15px; margin: 16px 0 4px; color: var(--accent); }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); white-space: nowrap; }
+  .tw { overflow-x: auto; }
+  .note, .warn { border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
+  .note { background: var(--accent-soft); }
+  .warn { background: var(--warn-bg); color: var(--warn); }
+  main { min-width: 0; }
+  main a { color: var(--accent); }
+  code { white-space: normal; overflow-wrap: anywhere; }
+  code, kbd { font-family: ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: 13px; }
+  kbd { box-shadow: 0 1px 0 var(--line); }
+  .chip { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .blue { background: #1f5fbf; color: #fff; } .yellow { background: #ffe600; color: #1c2430; }
+  @media (max-width: 760px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 50px; }
+    nav.toc { position: static; }
+  }
+  @media print {
+    header, nav.toc { display: none; }
+    body { background: #fff; color: #000; }
+    .wrap { display: block; }
+    main section { border: 0; padding: 0; break-inside: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">BolCalQ</span><span class="ttl">使い方</span>
+  <a class="back" href="index.html">← アプリに戻る</a>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <b>目次</b>
+  <a href="#start">1. はじめに</a>
+  <a href="#first">2. 使い始め</a>
+  <a href="#calc">3. 長さ計算と明細登録</a>
+  <a href="#check">4. 登録前の確認</a>
+  <a href="#table">5. 明細の編集</a>
+  <a href="#total">6. 全体集計</a>
+  <a href="#team">7. 複数人でまとめる</a>
+  <a href="#parts">8. 規格(部品と規格セット)</a>
+  <a href="#settings">9. 設定</a>
+  <a href="#keys">10. テンキーとキー操作</a>
+  <a href="#backup">11. データの保存と注意点</a>
+  <a href="#faq">12. 困ったとき</a>
+</nav>
+<main>
+
+<section id="start">
+<h1>BolCalQ 使い方</h1>
+<p class="note">ボルトの長さ計算と、SW・PW・NTの数量集計を、パソコンとスマホで行うアプリです。</p>
+<h2>1. はじめに</h2>
+<ul>
+  <li><b>入力したデータは、使っている端末の中に保存されます。</b>サーバーには送られません。端末が違えば、データも別です。</li>
+  <li>一度開けば、電波がなくても使えます(初回は、通信が必要です)。</li>
+  <li>複数人で分担したときは、ユニットごとに「ファイルを書き出し」→「取り込み」で、1つにまとめます(<a href="#team">7章</a>)。</li>
+</ul>
+<h3>用語</h3>
+<div class="tw"><table>
+  <tr><th>O/N</th><td>オーダー番号(例:A-18-111)。1つのオーダーの中に、複数のユニットがあります。</td></tr>
+  <tr><th>Unit</th><td>ユニット。作業を分ける単位です。ユニットごとに図番を持ちます。</td></tr>
+  <tr><th>SW / PW / NT</th><td>ばね座金 / 平座金 / ナット。</td></tr>
+  <tr><th>子材 / 母材</th><td>ボルトで締める2つの部材。子材は、ボルトの頭側の板厚です。母材は、ねじ込む側の部材で、タップ深さを入力します。</td></tr>
+  <tr><th>部品 / 規格セット</th><td>SW・PW・NTの「種類」を<b>部品</b>と呼びます(例:ばね座金、皿ばね座金、ノルトロック、平座金、六角ナット)。部品ごとに、サイズ別の厚みを持ちます。<b>規格セット</b>は、部品の既定の組み合わせです(例:旧JIS)。</td></tr>
+  <tr><th>嵌合量</th><td>ねじ込みの深さです。サイズ(径)の何倍かで指定します(例:M6 × 1.5 = 9mm)。</td></tr>
+</table></div>
+</section>
+
+<section id="first">
+<h2>2. 使い始め</h2>
+<h3>2-1. ホーム画面に追加する(おすすめ)</h3>
+<ul>
+  <li><b>iPhone</b>:Safariで開き、共有ボタン →「ホーム画面に追加」</li>
+  <li><b>Android</b>:Chromeで開き、右上メニュー →「アプリをインストール」または「ホーム画面に追加」</li>
+  <li><b>パソコン</b>:ChromeかEdgeで開き、アドレスバー右端の「インストール」アイコン</li>
+</ul>
+<h3>2-2. 新規オーダーを作る</h3>
+<ol>
+  <li>初めて開くと「新規オーダー」の画面が出ます。<b>オーダーNo</b>、<b>規格セット</b>(旧JIS/新JISなど)、<b>自分の名前</b>を入力します。</li>
+  <li>「作成してユニット追加へ」を押します。</li>
+  <li>ユニットを追加します。Unit No.は、<code>3</code> のほか、<code>1-20</code> や <code>1,3,5</code> のように、まとめて追加できます。図番は、1ユニットだけ追加するときに入力できます。</li>
+</ol>
+<div class="warn">規格セットは、オーダーごとに決まります。SW・PW・NTの部品の既定(厚みの基準)です。複数人で分けるときは、<b>全員が同じ規格セットと部品の厚み</b>を使ってください。</div>
+<h3>2-3. 画面の見方</h3>
+<div class="tw"><table>
+  <tr><th>ユニット</th><td>左(スマホでは一覧画面)にユニットの一覧、右に長さ計算と明細があります。状態は、未着手・作業中・完了です。</td></tr>
+  <tr><th>全体集計(スマホでは「集計」)</th><td>全ユニットを合算した、ボルトと、SW・PW・NTの数量です。</td></tr>
+  <tr><th>規格</th><td>SW・PW・NTの部品(サイズ別の厚み)と、規格セットを編集します。</td></tr>
+  <tr><th>設定</th><td>種類・処理・備考の候補、Master、自動補正、テンキーの設定です。</td></tr>
+  <tr><th>入出力</th><td>ユニットの書き出し・取り込み、CSV、データ消去です。</td></tr>
+  <tr><th>画面上部の「O/N …」</th><td>押すと、オーダーの一覧が開きます。切り替え、新規作成、削除ができます。</td></tr>
+</table></div>
+</section>
+
+<section id="calc">
+<h2>3. 長さ計算と明細登録</h2>
+<p>ユニットを選んで、「長さ計算」に入力します。</p>
+<div class="tw"><table>
+  <tr><th>Parts No.</th><td>部品番号(任意)。</td></tr>
+  <tr><th>種類 / サイズ</th><td>リストから選びます(種類は、設定で追加・削除できます)。</td></tr>
+  <tr><th>SW / PW / NT</th><td>ボタンを押すたびに、<b>使用 ⇄ 不使用</b>が切り替わります。青が使用、暗い表示が不使用です。</td></tr>
+  <tr><th>SW / PW / NT の部品</th><td>ボタンの下の選択欄で、使う部品を選びます。規格セットの既定が入っています。ばね座金のかわりに、皿ばね座金やノルトロックを使うときは、ここで選びます。選んだ部品の厚みで計算します。</td></tr>
+  <tr><th>NT使用時 SW数 / PW数</th><td>NTを使うときの、ボルト1本あたりのSWとPWの枚数。座金を両側に入れるときは、2にします(SWの既定は1)。NTを使わないときは、グレー表示です。</td></tr>
+  <tr><th>厚ワッシャ / シム</th><td>追加する厚み(mm)。なければ0。</td></tr>
+  <tr><th>子材 / 母材・タップ深さ</th><td>板厚(mm)。母材は、タップ深さも兼ねます。</td></tr>
+  <tr><th>嵌合量(×径)</th><td>NTを使わないとき(タップ止め)に使います。NT使用時は、グレー表示です。</td></tr>
+  <tr><th>処理 / 備考</th><td>処理はリストから選びます。備考は、直接入力もできます。候補が出ます。</td></tr>
+  <tr><th>ボルト数</th><td>本数。<b>必須</b>です。</td></tr>
+</table></div>
+
+<h3>3-1. 長さの計算</h3>
+<ul>
+  <li><b>NTを使わないとき</b>:演算結果 = <code>サイズ × 嵌合量 + シム + 子材 + SW厚 + PW厚</code>(四捨五入)</li>
+  <li><b>NTを使うとき</b>:演算結果 = <code>子材 + 母材 + シム + NT厚 + SW厚 × SW数 + PW厚 × PW数</code>(四捨五入)</li>
+  <li><b>ボルトの長さ = 演算結果 + 補正値</b></li>
+  <li>SW・PW・NTの厚みは、選んだ部品の表から取ります。使わないもの(不使用のボタン)は、厚みが入っていなくても構いません。</li>
+</ul>
+
+<h3>3-2. 補正値(自動 / 手動)</h3>
+<p>補正値は、長さを<b>5mm刻みの標準長さ</b>にそろえるよう、自動で決まります(刻みは設定で変えられます)。</p>
+<ul>
+  <li>基本は、<b>切り上げ</b>(+側)です。例:演算結果17 → 補正 +3 → 長さ20。</li>
+  <li><b>NTを使うとき</b>は、常に切り上げです。</li>
+  <li><b>NTを使わず、切り上げると底づきするとき</b>は、底づきしなくなるまで5mmずつ短くします。</li>
+  <li>かかりが足りないときは、足りるまで5mmずつ長くします。</li>
+  <li>標準長さで、かかりと底づきを両立できないときは、<b>仮の値</b>を入れて、注意書きを出します。特殊ボルトにするときなどは、<b>補正値を手で直して</b>ください。</li>
+  <li>補正値の欄に直接入力すると、<b>手動</b>に切り替わります。補正値の横の「手動 → 自動に戻す」を押すと、自動に戻ります。</li>
+</ul>
+
+<h3>3-3. 明細に追加する</h3>
+<ol>
+  <li>必須の項目を入力します。<b>ボルト数、子材、母材/タップ深さ</b>(NTを使わないときは、<b>嵌合量</b>も)が、0より大きくないと、「明細に追加」は押せません。足りない項目は、赤い枠で表示されます。</li>
+  <li>「明細に追加」を押します(<a href="#check">4章</a>の確認が出ることがあります)。</li>
+  <li>追加すると、<b>ボルト数・子材・母材は空に戻ります</b>(入力し忘れを防ぐためです)。サイズや補正方法などは、残ります。</li>
+  <li><b>ユニットごとに、条件を記憶します</b>:最後に登録した条件(種類・処理・備考・SW/PW/NTの使用と部品・嵌合量・シム)を、ユニットごとに覚えています。別のユニットから戻ると、そのユニットの条件が入ります。初めて開くユニットは、直前に使っていた条件のままです。</li>
+</ol>
+</section>
+
+<section id="check">
+<h2>4. 登録前の確認</h2>
+<p>NTを使わないとき、次の状態のときは、登録前に確認が出ます。計算結果の枠にも、同じ内容が表示されます。</p>
+<div class="tw"><table>
+  <tr><th><span class="chip blue">青</span> かかりが浅い</th><td><b>実際のかかり</b> &lt; <b>必要かかり</b><br>必要かかり = サイズ × 嵌合量 / 実際のかかり = 長さ − SW厚 − PW厚 − シム − 子材<br>例:M6、嵌合量1.5、子材5で長さ12 → 実際7が、必要9に足りません。</td></tr>
+  <tr><th><span class="chip yellow">黄</span> 底づき / 飛び出し</th><td><b>実際のかかり</b> &gt; <b>母材/タップ深さ</b><br>止まり穴なら、ボルトが底に当たります。タップが貫通していて、飛び出しても問題なければ、「貫通OKとして追加」を選びます。</td></tr>
+</table></div>
+<ul>
+  <li>確認では、「キャンセル」で、追加をやめられます。補正値や板厚を見直してください。</li>
+  <li>明細の表には、色の印は付きません。確認の画面で判断します。</li>
+</ul>
+</section>
+
+<section id="table">
+<h2>5. 明細の編集</h2>
+<ul>
+  <li>明細の表の値は、<b>直接編集</b>できます。「＋ 行追加」で、空の行を追加できます。「並べ替え」で、Parts No.・種類・サイズ・長さの順に並びます。</li>
+  <li><b>並べ替えと絞り込み</b>:表の見出しを押すと、その列で並べ替えます(押すたびに、昇順 → 降順 → もとの順)。見出しの下の欄で、種類・サイズ・長さ・処理・備考・部品などを選ぶと、条件に合う行だけが表示されます(複数の列を組み合わせられます。Parts No.は文字を入れて絞り込みます)。
+    <ul>
+      <li>並べ替えは、<b>見た目の順序だけ</b>を変えます。データの順序は、変わりません(データの並びを変えるのは、「並べ替え」ボタンです)。</li>
+      <li>絞り込み中は、「絞り込み中 表示 8 / 26 行」と出ます。「絞り込みを解除」で戻します。</li>
+      <li>「すべて選択」と、まとめて削除・一括変更は、<b>表示されている行だけ</b>が対象です。見えなくなった行の選択は、外れます。</li>
+      <li>「＋ 行追加」や「明細に追加」をしたときは、新しい行が見えるように、絞り込みを解除します。</li>
+    </ul></li>
+  <li><b>行の削除</b>:行の右端の「✕」で、その行を削除します。まとめて削除するときは、行の左端のチェックボックスで選んで、「選択した行を削除」を押します(見出しのチェックボックスで、全行を選択できます)。</li>
+  <li><b>一括変更</b>:行を選んで「選択した行を一括変更」を押すと、<b>種類・処理・備考</b>をまとめて変えられます(変更する項目にチェックを入れます)。長さやSW・PW・NTの数は、変わりません。「元に戻す」も使えます。</li>
+  <li><b>元に戻す</b>:削除した直後に、画面の下に「元に戻す」が出ます(約10秒間)。押すと、削除した行が、もとの位置に戻ります。</li>
+  <li>表の下に、ユニット合計(ボルト本数、SW・PW・NT)が出ます。</li>
+  <li>ユニットの図番・担当者は、画面の上部で入力できます。そのユニットの作業が終わったら、<b>「このユニットは完了」</b>にチェックを入れます。</li>
+</ul>
+<div class="warn">明細の表で長さを手で直すと、計算時の確認(かかり・底づき)は反映されません。必要なときは、長さ計算で、もう一度計算し直してください。</div>
+</section>
+
+<section id="total">
+<h2>6. 全体集計</h2>
+<ul>
+  <li>全ユニットの明細を、<b>種類・サイズ・長さ・処理・備考</b>が同じものにまとめて、合計します。</li>
+  <li>SW・PW・NTは、<b>部品の種類ごと・サイズごと</b>に合計します(例:ばね座金 M8 ○個、ノルトロック M8 ○組)。ノルトロックなどは「組」で数えます。</li>
+  <li>「完了ユニットのみ集計」にチェックを入れると、完了にしたユニットだけを集計します。</li>
+  <li>下に、ユニットごとの状況(図番、担当者、状態、行数、ボルト数)が出ます。</li>
+  <li><b>並べ替えと絞り込み</b>:すべての表(ボルト、SW、PW、NT、ユニット別の状況)で、見出しを押すと並べ替え、見出しの下の欄で絞り込みができます(種類・サイズ・長さ・処理・備考・部品・担当・状態など)。「絞り込みをすべて解除」で、まとめて戻せます。</li>
+  <li>絞り込み中は、合計が「合計 (表示中)」になり、表示されている行だけの合計になります。</li>
+  <li>「CSV」で、集計結果をCSVに保存できます。「印刷」で、印刷できます。<b>CSVと印刷は、いま画面に出ている内容(絞り込み・並べ替えのあと)</b>です。全体を出したいときは、絞り込みを解除してください。</li>
+</ul>
+</section>
+
+<section id="team">
+<h2>7. 複数人でまとめる</h2>
+<p>担当者ごとに、ユニットを分けて入力して、最後に1つにまとめます。</p>
+<h3>7-1. 取りまとめ役の流れ</h3>
+<ol>
+  <li>オーダーを作ります(規格セットと、使う部品は、全員同じものにします)。</li>
+  <li>「入出力」の「ユニット一括作成」で、ユニットを作ります(例:<code>1-20</code>)。担当者名を入れておくと、割り当てが分かります。</li>
+  <li>「書き出し」で、担当者ごとのユニットを選びます(「自分の担当」や、担当者名のボタンで選べます)。「送る/共有」か「ファイルに保存」で、ファイルを渡します。</li>
+  <li>担当者から戻ってきたファイルを、「取り込み」でまとめて選びます(複数ファイルを一度に選べます)。</li>
+  <li>「全体集計」で、結果を確認します。</li>
+</ol>
+<h3>7-2. 担当者の流れ</h3>
+<ol>
+  <li>配られたファイルを、「入出力」の「取り込み」で読み込みます。</li>
+  <li>自分のユニットを入力します。終わったら「完了」にチェックを入れます。</li>
+  <li>「入出力」の「書き出し」で、自分のユニットを選んで、取りまとめ役に送ります。</li>
+</ol>
+<h3>7-3. 取り込みのときの確認</h3>
+<ul>
+  <li><b>O/Nが違う</b>ファイルを取り込もうとすると、警告が出ます。</li>
+  <li><b>使う部品の厚み</b>(規格)が、自分の端末と違うファイルは、警告が出ます。長さは、そのまま取り込まれますが、規格を揃えてください。</li>
+  <li>同じUnit No.で内容が違うときは、「ファイルの内容を採用 / 現在の内容を残す / 両方残す」を選べます(初期値は、更新が新しい方)。</li>
+  <li>まだ入力のない空のユニットには、確認なしで取り込まれます。</li>
+</ul>
+</section>
+
+<section id="parts">
+<h2>8. 規格(部品と規格セット)</h2>
+<p>「規格」タブで、SW・PW・NTの<b>部品</b>と、<b>規格セット</b>を管理します。</p>
+<h3>8-1. 部品</h3>
+<ul>
+  <li>SW(座金)・PW(平座金)・NT(ナット)ごとに、部品を登録します。初期は、次のものが入っています。
+    <ul>
+      <li>SW:ばね座金(旧JIS / 新JIS)、皿ばね座金(軽荷重 / 重荷重)、ノルトロック</li>
+      <li>PW:平座金(旧JIS / 新JIS)</li>
+      <li>NT:六角ナット(旧JIS / 新JIS)</li>
+    </ul></li>
+  <li>部品ごとに、<b>サイズ別の厚み</b>を入力します。表は、直接編集できます。行の追加・削除・サイズ順の並べ替えができます。</li>
+  <li><b>皿ばね座金とノルトロックの厚みは、最初は未入力です。</b>JIS規格の原本や、メーカーのカタログを見て入力してください。</li>
+  <li><b>数える単位</b>は、個か組です。ノルトロックは「組」にして、厚みは<b>1組の合計</b>を入れます。</li>
+  <li>「確認済み」にチェックがない部品は、⚠が付きます(暫定・未確認)。原本で確認したら、チェックを入れてください。</li>
+  <li>「複製」「＋ 新しい部品」「名前変更」「削除」ができます。Master由来の部品は、名前変更と削除ができません。編集した後でも、「Masterの値に戻す」で戻せます。</li>
+</ul>
+<h3>8-2. 規格セット</h3>
+<ul>
+  <li>規格セットは、SW・PW・NTそれぞれの<b>既定の部品</b>の組み合わせです(例:旧JISセット = ばね座金(旧JIS)+平座金(旧JIS)+六角ナット(旧JIS))。</li>
+  <li>オーダーを作るときに選びます。「規格」タブで、そのオーダーのセットを切り替えることもできます。</li>
+  <li>客先ごとに部品が違うときは、規格セットを複製して、既定の部品を変えて使います(例:客先A用)。</li>
+</ul>
+<h3>8-3. 計算画面で部品を選ぶ</h3>
+<ul>
+  <li>長さ計算の、SW・PW・NTのボタンの下の選択欄で、その場で部品を変えられます。選び直した内容は、オーダーを切り替えるとリセットされます。</li>
+  <li>ばね座金のかわりに、皿ばね座金やノルトロックを使うときは、SWの部品を選び直します。</li>
+  <li>ノルトロックは、平座金を併用しないことが多いです。併用しないときは、<b>PWのボタンを「不使用」にしてください</b>(自動では切り替わりません)。</li>
+  <li>選んだ部品に、そのサイズの厚みが入っていないと、「厚みがありません」と表示されて、登録できません。「規格」タブで厚みを入力してください。</li>
+  <li>明細には、使った部品の名前が残ります(SW部品・PW部品・NT部品の列)。全体集計は、部品ごとに分かれます。</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>9. 設定</h2>
+<h3>9-1. 種類・処理・備考の候補</h3>
+<p>追加、削除、↑↓での並べ替えができます。使用中の項目を消しても、すでに登録した明細の値は変わりません。取り込んだデータに、リストにない種類や処理があれば、自動で追加されます。</p>
+<h3>9-2. Master(配布される基準設定)</h3>
+<ul>
+  <li>全員で揃える基準の設定(種類・処理・備考の候補・規格)です。アプリと一緒に配られます。</li>
+  <li>オンラインで新しいMasterがあると、「更新する」と案内が出ます。更新は<b>追加のみ</b>です。手元で編集した部品・規格セットは、上書きされません。「(更新版)」として別に追加されます。</li>
+  <li><b>「Masterに戻す…」</b>で、いつでも、Masterの内容に戻せます。</li>
+  <li>Master由来の名前(部品名・規格セット名)と「Master」という名前は、手元で使えません。</li>
+  <li>取りまとめ役は、<b>「Masterとして書き出し(公開用)」</b>で、いまの設定を<code>master.json</code>にできます。このファイルを置き換えて公開すると、全員に更新が届きます。</li>
+</ul>
+<h3>9-3. 設定の共有</h3>
+<p>公開前などに、設定をファイルで配りたいとき用です。「設定を送る/共有」で書き出して、受け取った人が「設定ファイルを取り込み」で読み込みます。反映する項目と、「置き換え / 足りないものだけ追加」を選べます。</p>
+<h3>9-4. 長さの自動補正</h3>
+<p>補正値の自動決定の刻み(既定は5mm)を変えられます。</p>
+</section>
+
+<section id="keys">
+<h2>10. テンキーとキー操作</h2>
+<p>数値の欄(ボルト数、子材、母材、嵌合量など)を押すと、テンキーが出ます。</p>
+<div class="tw"><table>
+  <tr><th>パソコン</th><td>欄の近くに、フローティングで出ます。ヘッダをドラッグして動かせます。<b>ボタンのクリックと、キーボードでの直接入力を、どちらも使えます。</b>✕、<kbd>Esc</kbd>、外側のクリックで、閉じます。</td></tr>
+  <tr><th>スマホ・タブレット</th><td>画面の下に出ます。OSのキーボードは出ません。<b>「±」でマイナス</b>を入れられます。</td></tr>
+</table></div>
+<h3>テンキーのボタン</h3>
+<p><b>⌫</b> 1文字削除 / <b>C</b> 全消去 / <b>±</b> 符号の切り替え / <b>次へ</b> 次の欄へ移動 / <b>✕</b> 閉じる。欄を押した直後は、いまの値が選択されています。最初に押した数字で、値が置き換わります。</p>
+<h3>パソコンのキー操作</h3>
+<div class="tw"><table>
+  <tr><th><kbd>Enter</kbd></th><td>値を確定して、テンキーを閉じます。</td></tr>
+  <tr><th><kbd>↑</kbd> <kbd>↓</kbd></th><td>前の欄 / 次の欄へ移動します。明細の表では、同じ列の上下の行へ移動します。</td></tr>
+  <tr><th><kbd>←</kbd> <kbd>→</kbd></th><td>値が全選択されているとき、またはカーソルが端にあるときに、前後の欄へ移動します。数字の途中では、カーソルが動くだけです。</td></tr>
+</table></div>
+<p>テンキーを出す端末は、「設定」の「画面上のテンキー」で、変えられます(PCもスマホも / PCだけ / 出さない)。</p>
+</section>
+
+<section id="backup">
+<h2>11. データの保存と注意点</h2>
+<ul>
+  <li>入力した内容は、<b>入力するたびに自動で保存</b>されます。保存ボタンはありません。</li>
+  <li>データは、<b>この端末のこのブラウザの中</b>に保存されます。ブラウザの「サイトデータの削除」や、アプリの削除で、消えます。</li>
+  <li><b>iPhone・iPad</b>は、Safari でホーム画面に追加して使ってください。ブラウザのまま使って、しばらく(7日ほど)開かないと、保存したデータが消されることがあります。</li>
+  <li>端末を変えると、データは引き継がれません。大事なデータは、「入出力」の「書き出し」で、ファイルに保存しておいてください。</li>
+  <li>「全明細をCSVで保存」で、Excelなどで開ける形にも保存できます。</li>
+  <li>「この端末のデータをすべて消去」は、元に戻せません。必ず、書き出してから使ってください。</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>12. 困ったとき</h2>
+<div class="tw"><table>
+  <tr><th>「明細に追加」が押せない</th><td>赤い枠の項目(ボルト数・子材・母材/タップ深さ、NT不使用時は嵌合量)を、0より大きい値で入力してください。</td></tr>
+  <tr><th>補正値が勝手に変わる</th><td>「自動」のときは、入力に合わせて、補正値が変わります。固定したいときは、補正値を直接入力します(手動になります)。</td></tr>
+  <tr><th>「標準長さでは収まりません」と出る</th><td>5mm刻みの標準長さでは、かかりと底づきを両立できません。特殊ボルトにするときなどは、補正値を手で入力してください。</td></tr>
+  <tr><th>統合した数量が合わない</th><td>取り込みの確認で、「現在の内容を残す」を選んでいないか、確認してください。「全体集計」の「ユニット別の状況」で、行数とボルト数を確認できます。</td></tr>
+  <tr><th>「厚みがありません」と出る</th><td>選んだ部品(皿ばね座金、ノルトロックなど)に、そのサイズの厚みが入っていません。「規格」タブで、その部品のサイズ別の厚みを入力してください。</td></tr>
+  <tr><th>ノルトロックや皿ばね座金を使いたい</th><td>長さ計算の、SWのボタンの下の選択欄で、使う部品を選びます。厚みは、「規格」タブで、あらかじめ入力しておきます。</td></tr>
+  <tr><th>テンキーが邪魔</th><td>「設定」の「画面上のテンキー」で、「出さない」に変えられます。</td></tr>
+  <tr><th>iPhoneで、ホーム画面のアプリが開かない / データが消えた</th><td>ホーム画面のアプリと、Safariで開いたページは、保存場所が別になることがあります。使う方法を、どちらかに決めてください。データは、こまめに書き出して、バックアップしてください。</td></tr>
+</table></div>
+</section>
+
+</main>
+</div>
+</body>
+</html>
