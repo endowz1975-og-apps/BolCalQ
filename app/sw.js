@@ -1,6 +1,6 @@
 /* オフライン用: アプリ本体をキャッシュ。更新したら VERSION を上げる */
-const VERSION = 'bolcalq-v18';
-const FILES = ['./', 'donchan.png','index.html', 'style.css', 'engine.js', 'numpad.js', 'manual.html', 'master.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'bolcalq-v21';
+const FILES = ['./', 'donchan.png','index.html', 'style.css', 'engine.js', 'numpad.js', 'manual.html', 'LICENSE.txt', 'master.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

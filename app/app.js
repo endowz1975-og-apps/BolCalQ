@@ -741,6 +741,7 @@
         h('button', { class: 'btn sm', onclick: () => exportTotalCSV(view, anyFilter) }, 'CSV'),
         h('button', { class: 'btn sm', onclick: () => window.print() }, '印刷')),
         h('p', { class: 'muted', style: 'margin:6px 0 0' }, '見出しを押すと並べ替え、見出しの下の欄で絞り込みができます。CSVと印刷は、いま画面に出ている内容です。')),
+      h('p', { class: 'hint' }, '⚠ 計算結果は目安です。手配の前に、図面・現物で長さと数量を確認してください(個人が開発したアプリで、結果を保証するものではありません)。'),
       h('div', { class: 'panel' }, h('h2', {}, 'ボルト (総数計算)'), A.bolts.length ? boltTable : h('p', { class: 'muted' }, 'データがありません。')),
       small('SW (座金)', 'sw'), small('PW (平座金)', 'pw'), small('NT (ナット)', 'nt'),
       h('div', { class: 'panel' }, h('h2', {}, 'ユニット別の状況'), S.units.length ? perUnit : h('p', { class: 'muted' }, 'ユニットがありません。')));
