@@ -1,6 +1,7 @@
 {
   "name": "BolCalQ ボルト計算",
   "short_name": "BolCalQ",
+  "description": "ボルトの長さ計算と、SW・PW・NT（座金・ナット）の数量集計を、パソコンとスマホで。オフラインでも使えます。",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",
