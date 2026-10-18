@@ -1424,7 +1424,8 @@
   });
   document.getElementById('orderBadge').addEventListener('click', openOrders);
   if (window.Numpad) window.Numpad.init({ mode: () => S.numpad });
-  if (/[?&]debug=1\b/.test(location.search)) {
+  // 開発者モードは自分のPC (localhost) で開いた時だけ。公開サイトには開発者モードのファイル自体を置かない (scripts/build.js)
+  if (/[?&]debug=1\b/.test(location.search) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     window.__bol = { get S() { return S; }, save, render, uid, h, E, toast, startOrder, deleteOrder, activeSet, go: (v) => { view = v; render(); } };
     const load = (src, next) => { const el = document.createElement('script'); el.src = src; el.onload = next; document.head.append(el); };
     load('debug-data.js', () => load('debug.js'));

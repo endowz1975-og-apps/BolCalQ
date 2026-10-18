@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# main ブランチに push すると、app フォルダだけを GitHub Pages に公開する
+# main ブランチに push すると、app から作った dist フォルダ (開発者モードのファイルを除く) を GitHub Pages に公開する
 on:
   push:
     branches: [main]
@@ -24,8 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # 公開用の dist を作る (開発者モードのファイルを除く)
+      - run: node scripts/build.js
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

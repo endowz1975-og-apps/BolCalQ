@@ -5,6 +5,7 @@
 ~$*
 
 # 作業用
+dist/
 .claude/
 *.bak
 node_modules/
