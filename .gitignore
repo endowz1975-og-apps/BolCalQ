@@ -16,3 +16,10 @@ node_modules/
 
 # 試験用ファイル(テスト用に生成)
 testdata/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
