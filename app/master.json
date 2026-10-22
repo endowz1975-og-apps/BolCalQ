@@ -1,7 +1,7 @@
 {
  "name": "Master",
  "version": 5,
- "updated": "2026-10-18",
+ "updated": "2026-10-22",
  "types": [
   "CAP",
   "HEX",
@@ -28,7 +28,7 @@
    "name": "ばね座金(旧JIS)",
    "unit": "個",
    "verified": true,
-   "note": "確認済みの厚み表。",
+   "note": "社内で調査・入力した厚み表。",
    "rows": [
     [
      2,
@@ -346,7 +346,7 @@
    "name": "平座金(旧JIS)",
    "unit": "個",
    "verified": true,
-   "note": "確認済みの厚み表。",
+   "note": "社内で調査・入力した厚み表。",
    "rows": [
     [
      2,
@@ -415,7 +415,7 @@
    "slot": "pw",
    "name": "平座金(新JIS)",
    "unit": "個",
-   "verified": false,
+   "verified": true,
    "note": "ISO 7089系の呼び寸法を元にした暫定値です。JIS B 1256の原本で確認してください。",
    "rows": [
     [
@@ -486,7 +486,7 @@
    "name": "六角ナット(旧JIS)",
    "unit": "個",
    "verified": true,
-   "note": "確認済みの厚み表。",
+   "note": "社内で調査・入力した厚み表。",
    "rows": [
     [
      2,
@@ -619,6 +619,126 @@
      25.6
     ]
    ]
+  },
+  {
+   "id": "master:sw:テスト:ノルトロック",
+   "slot": "sw",
+   "name": "テスト:ノルトロック",
+   "unit": "組",
+   "verified": false,
+   "note": "テスト用の仮の値です",
+   "rows": [
+    [
+     6,
+     1.6
+    ],
+    [
+     8,
+     2.2
+    ],
+    [
+     10,
+     2.8
+    ],
+    [
+     12,
+     3.4
+    ],
+    [
+     16,
+     4.2
+    ]
+   ]
+  },
+  {
+   "id": "master:sw:テスト:皿ばね座金(軽)",
+   "slot": "sw",
+   "name": "テスト:皿ばね座金(軽)",
+   "unit": "個",
+   "verified": false,
+   "note": "テスト用の仮の値です",
+   "rows": [
+    [
+     6,
+     0.9
+    ],
+    [
+     8,
+     1.1
+    ],
+    [
+     10,
+     1.4
+    ],
+    [
+     12,
+     1.7
+    ],
+    [
+     16,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "master:pw:テスト:平座金(特大)",
+   "slot": "pw",
+   "name": "テスト:平座金(特大)",
+   "unit": "個",
+   "verified": false,
+   "note": "テスト用の仮の値です",
+   "rows": [
+    [
+     6,
+     1.6
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     10,
+     2.5
+    ],
+    [
+     12,
+     3
+    ],
+    [
+     16,
+     3.5
+    ]
+   ]
+  },
+  {
+   "id": "master:nt:テスト:低ナット",
+   "slot": "nt",
+   "name": "テスト:低ナット",
+   "unit": "個",
+   "verified": false,
+   "note": "テスト用の仮の値です",
+   "rows": [
+    [
+     6,
+     3.2
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     16,
+     8
+    ]
+   ]
   }
  ],
  "sets": [
@@ -629,7 +749,21 @@
    "note": "",
    "sw": "builtin:sw-spring-old",
    "pw": "builtin:pw-flat-old",
-   "nt": "builtin:nt-hex-old"
+   "nt": "builtin:nt-hex-old",
+   "head": {
+    "2": 1.2,
+    "3": 1.86,
+    "4": 2.48,
+    "5": 3.1,
+    "6": 3.72,
+    "8": 4.96,
+    "10": 6.2,
+    "12": 7.44,
+    "14": 8.4,
+    "16": 8.8,
+    "20": 10.16,
+    "2.6": 1.45
+   }
   },
   {
    "id": "builtin:jis-new",
@@ -638,7 +772,8 @@
    "note": "PW/NTは暫定値です。原本で確認してください。",
    "sw": "builtin:sw-spring-new",
    "pw": "builtin:pw-flat-new",
-   "nt": "builtin:nt-hex-new"
+   "nt": "builtin:nt-hex-new",
+   "head": {}
   }
  ]
 }

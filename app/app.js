@@ -510,7 +510,7 @@
     if (c.finish && !S.finishes.includes(c.finish)) c.finish = '';
     const area = (name, el) => { el.classList.add('a-' + name); return el; };
     const parts = () => resolveParts(c);
-    const cin = () => ({ ...c, headH: (S.cskHead || {})[c.size] });   // 皿ボルトの頭の高さは設定の表から
+    const cin = () => ({ ...c, headH: ((activeSet() || {}).head || {})[c.size] });   // 皿ボルトの頭の高さは規格セットの表から
 
     // 必須項目 (0以下・未入力は登録不可)。嵌合量はNT使用時は使わない(グレー)ので対象外
     const REQUIRED = [['qty', 'ボルト数'], ['t1', '子材'], ['t2', '母材 / タップ深さ'], ['depth', '嵌合量']];
@@ -519,7 +519,7 @@
     const addBtn = h('button', { class: 'btn primary', onclick: () => {
       const r = E.calcLength(cin(), parts());
       if (!r.ok) { toast(r.error); return; }
-      if (r.csk && !(r.head > 0)) { toast('皿ボルトの頭の高さが未入力です。「設定」の「皿ボルトの頭の高さ」で M' + c.size + ' を入力してください'); return; }
+      if (r.csk && !(r.head > 0)) { toast('皿ボルトの頭の高さが未入力です。「規格」タブの規格セットで、皿ボルトの頭の高さ M' + c.size + ' を入力してください'); return; }
       const miss = missingFields();
       if (miss.length) { toast('入力してください: ' + miss.map((m) => m[1]).join('・')); return; }
       const push = () => {
@@ -590,7 +590,7 @@
         none: '自動: 標準長さ(' + S.autoStep + 'mm刻み)では収まりません。切り上げで仮設定 (補正 ' + sg(auto.corr) + ')。特殊ボルトなどは補正値を手で直してください',
       })[auto.how] || '';
       detailEl.replaceChildren(...(r.ok ? [
-        r.csk ? h('span', { class: 'kakari' }, '皿ボルト: 全長' + (r.head > 0 ? ' (頭 ' + fmt(r.head) + ' を含む)' : ' ※「設定」で M' + c.size + ' の頭の高さを入力してください')) : '',
+        r.csk ? h('span', { class: 'kakari' }, '皿ボルト: 全長' + (r.head > 0 ? ' (頭 ' + fmt(r.head) + ' を含む)' : ' ※「規格」タブで M' + c.size + ' の頭の高さを入力してください')) : '',
         'SW ' + fmt(r.sw) + ' / PW ' + fmt(r.pw) + ' / NT ' + fmt(r.nt) + (c.nt ? '' : '  '),
         c.nt ? '' : h('span', { class: 'kakari' + (r.shallow ? ' shallow' : ''), title: '実際のかかり = 長さ - SW - PW - シム - 子材 / 必要 = サイズ × 嵌合量' },
           r.shallow ? '⚠ かかりが浅い: 実 ' + rd(r.actual) + ' < 必要 ' + rd(r.need) : 'かかり: 実 ' + rd(r.actual) + ' / 必要 ' + rd(r.need) + ' OK'),
@@ -998,23 +998,6 @@
       h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'PC(マウス)は、数値欄の近くに出ます。出ている間も、キーボードで直接入力できます。スマホ・タブレットは、画面の下に出ます(OSのキーボードは出ません)。マイナスは、テンキーの「±」で入れます。「PCだけ」にすると、スマホはOS標準の数字キーボードになります。'));
   }
 
-  // 皿ボルト(種類名に「皿」を含む)の頭の高さ。サイズ別。長さ計算で皿ボルトを選んだときだけ使う
-  function cskPanel() {
-    if (!S.cskHead) S.cskHead = {};
-    const fields = sortedSizes().map((sz) => h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, 'M' + sz),
-      h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: '-', value: S.cskHead[sz] === undefined ? '' : S.cskHead[sz],
-        onfocus: (e) => e.target.select(),
-        onchange: (e) => {
-          const v = e.target.value === '' ? '' : pfNum(e.target.value);
-          if (v !== '' && !(v >= 0)) { toast('0以上の値を入れてください'); e.target.value = S.cskHead[sz] === undefined ? '' : S.cskHead[sz]; return; }
-          if (v === '') delete S.cskHead[sz]; else S.cskHead[sz] = v;
-          save();
-        } })));
-    return h('div', { class: 'panel' }, h('h2', {}, '皿ボルトの頭の高さ (mm)'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, '種類の名前に「皿」を含むボルトを選んだときだけ使います。長さ(全長) = (子材 + 母材 または 嵌合量) + 頭の高さ + 補正値 です。かかりの判定では、頭の高さを引きます。ナットを使わない場合、SW・PWは使いません。'),
-      h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px' }, ...fields));
-  }
-
   function autoPanel() {
     const inp = h('input', { type: 'number', min: 1, step: 'any', value: S.autoStep, style: 'max-width:110px',
       onchange: (e) => { const v = pfNum(e.target.value); if (!(v > 0)) { toast('0より大きい値を入れてください'); e.target.value = S.autoStep; return; } S.autoStep = v; save(); toast('補正の刻みを ' + v + ' mm にしました'); } });
@@ -1070,6 +1053,23 @@
   };
   const nameNg = (kind, name, selfId) => { if (nameTaken(kind, name, selfId)) { toast('「' + name + '」は予約済み、または既にある名前です'); return true; } return false; };
 
+  // 皿ボルト(種類名に「皿」を含む)の頭の高さ。規格セットごと・サイズ別。皿ボルトを選んだときだけ使う
+  function headPanel(set) {
+    if (!set.head) set.head = {};
+    const fields = sortedSizes().map((sz) => h('div', { class: 'field', style: 'min-width:0' }, h('label', {}, 'M' + sz),
+      h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: '-', value: set.head[sz] === undefined ? '' : set.head[sz],
+        onfocus: (e) => e.target.select(),
+        onchange: (e) => {
+          const v = e.target.value === '' ? '' : pfNum(e.target.value);
+          if (v !== '' && !(v >= 0)) { toast('0以上の値を入れてください'); e.target.value = set.head[sz] === undefined ? '' : set.head[sz]; return; }
+          if (v === '' || v === 0) delete set.head[sz]; else set.head[sz] = v;
+          markEdited(set); save();
+        } })));
+    return h('div', { style: 'margin-top:14px' }, h('b', { style: 'font-size:14px' }, '皿ボルトの頭の高さ (mm)'),
+      h('p', { class: 'muted', style: 'margin:4px 0 8px' }, '種類の名前に「皿」を含むボルトを選んだときだけ使います。長さ(全長) = (子材 + 母材 または 嵌合量) + 頭の高さ + 補正値 です。かかりの判定では、頭の高さを引きます。ナットを使わない場合、SW・PWは使いません。'),
+      h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px' }, ...fields));
+  }
+
   function setPanel() {
     const set = activeSet();
     const partSelect = (slot) => h('div', { class: 'field' }, h('label', {}, slotLabel(slot) + ' の既定の部品'),
@@ -1093,7 +1093,7 @@
         !set.builtin ? h('button', { class: 'btn sm', onclick: () => askName('規格セット名の変更', set.name, (name) => { if (nameNg('sets', name, set.id)) return false; set.name = name; save(); render(); }) }, '名前変更') : null,
         set.builtin && set.edited ? h('button', { class: 'btn sm', onclick: () => {
           const orig = S.master.sets.find((b) => b.id === set.id); if (!orig) return;
-          Object.assign(set, clone(orig), { builtin: true, edited: false }); save(); render(); toast('Masterの値に戻しました');
+          Object.assign(set, { head: {} }, clone(orig), { builtin: true, edited: false }); save(); render(); toast('Masterの値に戻しました');
         } }, 'Masterの値に戻す') : null,
         !set.builtin ? h('button', { class: 'btn sm danger', onclick: () => {
           if (S.pat.sets.length <= 1) { toast('規格セットは最低1つ必要です'); return; }
@@ -1101,6 +1101,7 @@
             S.pat.sets = S.pat.sets.filter((x) => x !== set); S.pat.active = S.pat.sets[0].id; S.orders.forEach((o) => { if (o.std === set.id) o.std = S.pat.active; }); S.calc.parts = {}; save(); render();
           } }]);
         } }, '削除') : null),
+      headPanel(set),
       h('p', { class: 'muted', style: 'margin-bottom:0' }, '規格セットは、部品の「既定」を決めるだけです。計算画面で、SW・PW・NTの部品を、その場で変えられます。'));
   }
 
@@ -1184,7 +1185,6 @@
         listPanel({ key: 'finishes', field: 'finish', title: '処理', min: 0, ph: '例: 三価W / 黒HT', desc: '長さ計算の「処理」の選択肢です。' }),
         listPanel({ key: 'notes', field: 'note', title: '備考の候補', min: 0, ph: '例: 溶接ボルト', desc: '備考は直接入力もできます。ここは入力時の候補です。' })),
       autoPanel(),
-      cskPanel(),
       numpadPanel(),
       h('div', { class: 'panel' }, h('h2', {}, '設定の共有 (配布用)'),
         h('p', { class: 'muted', style: 'margin-top:0' }, 'ボルトの種類・処理・備考の候補・規格(部品と規格セット)を1つのファイルにまとめます。取りまとめ役が書き出して配り、各自が取り込めば、全員の設定が揃います。'),
@@ -1202,7 +1202,7 @@
   const KINDS = [['parts', '部品'], ['sets', '規格セット']];
   const cleanItem = (kind, it) => kind === 'parts'
     ? { id: it.id, slot: it.slot, name: it.name, unit: it.unit || '個', verified: it.verified !== false, note: it.note || '', rows: clone(it.rows || []) }
-    : { id: it.id, name: it.name, verified: it.verified !== false, note: it.note || '', sw: it.sw, pw: it.pw, nt: it.nt };
+    : { id: it.id, name: it.name, verified: it.verified !== false, note: it.note || '', sw: it.sw, pw: it.pw, nt: it.nt, head: cleanHeads(it.head) };
   const sameItem = (kind, a, b) => JSON.stringify(cleanItem(kind, a)) === JSON.stringify(cleanItem(kind, b));
 
   // まだ何も入力・編集していない端末か (最初の起動直後)
@@ -1219,13 +1219,12 @@
       const add = items.filter((x) => !S[key].includes(x));
       S[key].push(...add); fresh.push(...add);
     }
-    if (!S.cskHead) S.cskHead = {};
     let added = 0, replaced = 0, copies = 0;
     for (const [kind] of KINDS) {
       for (const np of (j[kind] || [])) {
         const cur = S.pat[kind].find((x) => x.id === np.id);
         if (!cur) { S.pat[kind].push({ ...clone(np), builtin: true, edited: false }); added++; }
-        else if (!cur.edited) { Object.assign(cur, clone(np), { builtin: true, edited: false }); replaced++; }
+        else if (!cur.edited) { Object.assign(cur, kind === 'sets' ? { head: {} } : {}, clone(np), { builtin: true, edited: false }); replaced++; }
         else {
           let name = np.name + ' (更新版 v' + j.version + ')', k = 2;
           while (nameTaken(kind, name)) name = np.name + ' (更新版 v' + j.version + '-' + k++ + ')';
@@ -1233,9 +1232,6 @@
         }
       }
     }
-    // 皿ボルトの頭の高さ: 未入力のサイズ、または前のMasterのまま(手元で変えていない)のサイズだけ更新する
-    const mh = cleanHeads(j.cskHead), oldH = cleanHeads(S.master && S.master.cskHead);
-    for (const [k, v] of Object.entries(mh)) if (S.cskHead[k] === undefined || S.cskHead[k] === oldH[k]) S.cskHead[k] = v;
     S.master = { ...clone(j), version: j.version }; pendingStd = null; save();
     // 初回の自動読み込みでは、入力中の「新規オーダー」の画面を、描き直さない
     const typing = opts && opts.fresh && view === 'new' && document.querySelector('#app input') && document.querySelector('#app input').value;
@@ -1247,7 +1243,7 @@
   function masterPanel(urlIn) {
     const newer = pendingStd && pendingStd.version > S.master.version;
     return h('div', { class: 'panel' }, h('h2', {}, 'Master (配布される基準設定)'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'Master v' + S.master.version + ' ・ 種類 / 処理 / 備考の候補 / 皿ボルトの頭の高さ / 規格(部品と規格セット)の基準です。Master由来の名前(「' + S.master.sets.map((m) => m.name).join('」「') + '」など)は予約されていて、手元の保存では使えません。手元で変更しても、「Masterに戻す」でいつでも基準に戻せます。'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'Master v' + S.master.version + ' ・ 種類 / 処理 / 備考の候補 / 規格(部品と規格セット。皿ボルトの頭の高さを含む)の基準です。Master由来の名前(「' + S.master.sets.map((m) => m.name).join('」「') + '」など)は予約されていて、手元の保存では使えません。手元で変更しても、「Masterに戻す」でいつでも基準に戻せます。'),
       newer ? h('div', { class: 'hint' }, 'Master の更新があります (v' + S.master.version + ' → v' + pendingStd.version + ')。 ',
         h('button', { class: 'btn sm primary', onclick: () => applyMaster(pendingStd) }, '更新する')) : null,
       h('div', { class: 'row' },
@@ -1264,15 +1260,14 @@
     modal('Masterに戻す', h('div', {},
       h('label', { class: 'row', style: 'gap:6px;padding:4px 0' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { st.lists = e.target.checked; } }), h('span', {}, 'リスト(種類・処理・備考の候補)をMasterの内容に置き換える')),
       h('div', { class: 'muted', style: 'margin:0 0 8px 24px' }, '種類: ' + m.types.join(' / ') + '  処理: ' + (m.finishes.join(' / ') || '(なし)') + '  備考: ' + (m.notes.join(' / ') || '(なし)')),
-      h('label', { class: 'row', style: 'gap:6px;padding:4px 0' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { st.std = e.target.checked; } }), h('span', {}, 'Master由来の部品・規格セットと、皿ボルトの頭の高さを、Masterの値に戻す (編集済み部品 ' + changed + ' 件)')),
+      h('label', { class: 'row', style: 'gap:6px;padding:4px 0' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { st.std = e.target.checked; } }), h('span', {}, 'Master由来の部品・規格セットを、Masterの値に戻す (編集済み ' + changed + ' 件)')),
       h('p', { class: 'muted', style: 'margin-bottom:0' }, '自分で作った部品・規格セットは、そのまま残ります。計算済みの長さは変わりません。')),
     [{ label: 'キャンセル' }, { label: '戻す', cls: 'danger', fn: () => {
       if (st.lists) { S.types = [...m.types]; S.finishes = [...m.finishes]; S.notes = [...m.notes]; }
       if (st.std) for (const [kind] of KINDS) for (const mp of m[kind]) {
         const cur = S.pat[kind].find((x) => x.id === mp.id);
-        if (cur) Object.assign(cur, clone(mp), { builtin: true, edited: false }); else S.pat[kind].push({ ...clone(mp), builtin: true, edited: false });
+        if (cur) Object.assign(cur, kind === 'sets' ? { head: {} } : {}, clone(mp), { builtin: true, edited: false }); else S.pat[kind].push({ ...clone(mp), builtin: true, edited: false });
       }
-      if (st.std) S.cskHead = cleanHeads(m.cskHead);
       S.calc.parts = {};
       save(); render(); toast('Master v' + m.version + ' に戻しました');
     } }]);
@@ -1286,7 +1281,7 @@
       items.map((p) => h('label', { class: 'row', style: 'gap:6px;padding:2px 0' },
         h('input', { type: 'checkbox', checked: true, onchange: (e) => pick.set(p.id, e.target.checked) }), h('span', {}, label(p)), p.builtin ? h('span', { class: 'badge' }, 'Master') : h('span', { class: 'badge warn' }, '新規にMasterへ'))));
     modal('Masterとして書き出し', h('div', {},
-      h('p', { class: 'muted', style: 'margin-top:0' }, '現在の「種類・処理・備考の候補」「皿ボルトの頭の高さ」と、選んだ部品・規格セットを master.json (v' + next + ') にします。ファイルをアプリと同じ場所に置いて公開すると、全員に更新が届きます。'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, '現在の「種類・処理・備考の候補」と、選んだ部品・規格セットを master.json (v' + next + ') にします。ファイルをアプリと同じ場所に置いて公開すると、全員に更新が届きます。'),
       h('div', { class: 'muted' }, '種類: ' + S.types.join(' / ') + '  処理: ' + (S.finishes.join(' / ') || '(なし)') + '  備考: ' + (S.notes.join(' / ') || '(なし)')),
       group('部品', S.pat.parts, (p) => slotLabel(p.slot) + ': ' + p.name), group('規格セット', S.pat.sets, (p) => p.name)),
     [{ label: 'キャンセル' }, { label: '書き出す', cls: 'primary', fn: () => {
@@ -1305,7 +1300,7 @@
       S.orders.forEach((o) => { o.std = mapId(o.std); });
       for (const k of Object.keys(S.calc.parts || {})) S.calc.parts[k] = mapId(S.calc.parts[k]);
       Object.keys(partPick).forEach((k) => { partPick[k] = mapId(partPick[k]); });
-      const out = { name: 'Master', version: next, updated: new Date().toISOString().slice(0, 10), types: [...S.types], finishes: [...S.finishes], notes: [...S.notes], cskHead: cleanHeads(S.cskHead),
+      const out = { name: 'Master', version: next, updated: new Date().toISOString().slice(0, 10), types: [...S.types], finishes: [...S.finishes], notes: [...S.notes],
         parts: parts.map((p) => cleanItem('parts', p)), sets: sets.map((p) => cleanItem('sets', p)) };
       S.master = clone(out); [...parts, ...sets].forEach((p) => { p.edited = false; });
       save(); render();
@@ -1350,7 +1345,7 @@
   async function shareSettings(share) {
     const payload = {
       app: 'BolCalQ', kind: 'settings', v: 2, exportedAt: Date.now(), from: S.me,
-      types: S.types, finishes: S.finishes, notes: S.notes, cskHead: cleanHeads(S.cskHead),
+      types: S.types, finishes: S.finishes, notes: S.notes,
       parts: S.pat.parts.map((p) => cleanItem('parts', p)), sets: S.pat.sets.map((p) => cleanItem('sets', p)),
     };
     const name = fileName('設定', 'json'), text = JSON.stringify(payload, null, 1);
@@ -1373,8 +1368,7 @@
       .map(([key, label]) => ({ key, label, items: asStrList(j[key]) })).filter((x) => x.items && x.items.length);
     const inc = { parts: Array.isArray(j.parts) ? j.parts.filter(validPart) : [], sets: Array.isArray(j.sets) ? j.sets.filter(validSet) : [] };
     const legacy = Array.isArray(j.patterns) && j.patterns.length > 0 && !inc.parts.length;   // 古い形式 (厚み表パターン)
-    const incHeads = cleanHeads(j.cskHead), headKeys = Object.keys(incHeads), headState = { on: true };
-    if (!lists.length && !inc.parts.length && !inc.sets.length && !headKeys.length) { toast(legacy ? '古い形式の設定ファイルです。規格パターン(厚み表)は取り込めません' : '取り込める設定が見つかりません'); return; }
+    if (!lists.length && !inc.parts.length && !inc.sets.length) { toast(legacy ? '古い形式の設定ファイルです。規格パターン(厚み表)は取り込めません' : '取り込める設定が見つかりません'); return; }
 
     const state = {};
     const listRows = lists.map((l) => {
@@ -1402,12 +1396,7 @@
       h('div', { class: 'muted' }, '同じIDのものは上書き、なければ追加します。使用中のオーダーの規格は変わりますが、計算済みの長さは変わりません。'),
       stdRows) : null;
 
-    const headBox = headKeys.length ? h('div', { class: 'panel', style: 'padding:10px;margin-bottom:8px' },
-      h('label', { class: 'row', style: 'gap:6px' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { headState.on = e.target.checked; } }), h('b', {}, '皿ボルトの頭の高さ')),
-      h('div', { class: 'muted' }, '配布内容: ' + headKeys.sort((a, b) => a - b).map((k) => 'M' + k + '=' + incHeads[k]).join(' / ')),
-      h('div', { class: 'muted' }, '同じサイズは上書きし、ほかのサイズは残します。')) : null;
-
-    modal('設定を取り込み', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, f.name + (j.from ? ' ・ 作成: ' + j.from : '')), legacy ? h('p', { class: 'hint' }, '古い形式の規格パターン(厚み表)は取り込めません。リストだけ取り込みます。') : null, listRows, headBox, stdBox),
+    modal('設定を取り込み', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, f.name + (j.from ? ' ・ 作成: ' + j.from : '')), legacy ? h('p', { class: 'hint' }, '古い形式の規格パターン(厚み表)は取り込めません。リストだけ取り込みます。') : null, listRows, stdBox),
       [{ label: 'キャンセル' }, { label: '取り込む', cls: 'primary', fn: () => {
         const done = [];
         for (const l of lists) {
@@ -1430,7 +1419,6 @@
           for (const st of S.pat.sets) for (const [slot] of SLOTS) if (!partById(st[slot])) st[slot] = (partsOfSlot(slot)[0] || {}).id;
           done.push('規格 ' + n + '件' + (skipped ? ' (名前重複 ' + skipped + ' 件はスキップ)' : ''));
         }
-        if (headBox && headState.on) { Object.assign(S.cskHead, incHeads); done.push('皿ボルトの頭の高さ ' + headKeys.length + '件'); }
         if (S.types.length === 0) S.types = ['CAP'];
         S.calc.parts = {};
         save(); render(); toast(done.length ? '取り込みました: ' + done.join(' / ') : '変更はありません');
@@ -1443,7 +1431,8 @@
     ensureMaster(); ensurePat();
     if (!Array.isArray(S.orders)) S.orders = [];
     if (!(S.autoStep > 0)) S.autoStep = 5;
-    if (!S.cskHead || typeof S.cskHead !== 'object' || Array.isArray(S.cskHead)) S.cskHead = {};
+    // 皿ボルトの頭の高さは、規格セットが持つ (以前の設定タブの表は、頭の高さが空の規格セットに移す)
+    if (S.cskHead) { const old = cleanHeads(S.cskHead); if (Object.keys(old).length) for (const st of S.pat.sets) if (!Object.keys(cleanHeads(st.head)).length) { st.head = { ...old }; markEdited(st); } delete S.cskHead; }
     // テンキー: both=PCもスマホも / pc=PCだけ / off=出さない (旧: true/false からの移行)
     if (S.numpad === false) S.numpad = 'off'; else if (!['both', 'pc', 'off'].includes(S.numpad)) S.numpad = 'both';
     if (!Array.isArray(S.types) || !S.types.length) S.types = [...S.master.types];
