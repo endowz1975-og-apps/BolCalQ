@@ -128,6 +128,7 @@ body.setup .tabs { display: none; }
 /* 長さ計算の入力配置 */
 .cgrid { display: grid; gap: 10px; margin-top: 10px; align-items: end; grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas: "part . . ." "type size . ." "sw pw nt ." "swp pwp ntp ." "swn pwn shim ." "t1 t2 depth ." "finish note . ." "result result result result"; }
+[hidden] { display: none !important; }
 /* 計算結果の枠の中: 左に計算内容、右に画像 */
 .resbody { display: flex; gap: 14px; align-items: stretch; }
 .resmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }

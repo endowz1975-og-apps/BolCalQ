@@ -69,6 +69,8 @@
    * parts: { sw, pw, nt } 使う部品 (厚み表を持つ)。使わないスロットは null でもよい
    * NT使用時は NT厚を足す (v2.3 Excel は誤ってボルト数を足していた)
    */
+  function isCountersunk(type) { return /皿/.test(String(type || '')); }
+
   function calcLength(inp, parts) {
     const size = num(inp.size), qty = num(inp.qty);
     parts = parts || {};
@@ -78,7 +80,10 @@
       const t = thicknessOf(part, size);
       return t == null ? { err: label + '「' + part.name + '」に M' + inp.size + ' の厚みがありません' } : { t };
     };
-    const a = look(parts.sw, 'SW', inp.sw), b = look(parts.pw, 'PW', inp.pw), c = look(parts.nt, 'NT', inp.nt);
+    // 皿ボルトは、ナットを使わないときSW・PWを使わない (頭は座ぐりに埋まる)
+    const csk = isCountersunk(inp.type), noWasher = csk && !inp.nt;
+    const useSW = !!inp.sw && !noWasher, usePW = !!inp.pw && !noWasher;
+    const a = look(parts.sw, 'SW', useSW), b = look(parts.pw, 'PW', usePW), c = look(parts.nt, 'NT', inp.nt);
     const err = a.err || b.err || c.err;
     if (err) return { ok: false, error: err };
     const swT = a.t, pwT = b.t, ntT = c.t;
@@ -86,24 +91,27 @@
     const swN = (inp.swCountNt === '' || inp.swCountNt == null) ? 1 : num(inp.swCountNt);   // NT使用時の1本あたりSW数 (両側なら2)
     const t1 = num(inp.t1), t2 = num(inp.t2), corr = num(inp.corr);
 
-    const noNT = xround(size * depth + shim + t1 + swT + pwT);
-    const withNT = xround(t1 + t2 + shim + ntT + swT * swN + pwT * pwN);
+    // 皿ボルトは全長 = (子材 + 母材 または 嵌合量) + 頭の高さ (+補正値)。頭の高さは設定の表 (サイズ別) から渡される
+    const head = csk ? num(inp.headH) : 0;
+    const noNT = xround(size * depth + shim + t1 + swT + pwT + head);
+    const withNT = xround(t1 + t2 + shim + ntT + swT * swN + pwT * pwN + head);
     const raw = inp.nt ? withNT : noNT;
     const length = raw + corr;
 
     // かかり判定 (Excel: 長さ判定1=必要かかり J6 / 長さ判定2=実際のかかり K6)。NT不使用(タップ)のときだけ意味がある
     const need = size * depth;                         // 必要かかり = サイズ × 嵌合量
-    const actual = length - swT - pwT - shim - t1;     // 実際のかかり = 長さ - SW - PW - シム - 子材
+    const actual = length - head - swT - pwT - shim - t1;   // 実際のかかり = 長さ - 頭 - SW - PW - シム - 子材 (頭は皿ボルトのみ)
 
     return {
       ok: true,
       swT, pwT, ntT, raw, length,
-      check: actual, need, actual,
+      check: actual, need, actual, csk, head,
       shallow: !inp.nt && need > 0 && actual < need - 1e-9,
       // タップ深さが未入力(0)のときは判定しない (Excelは空欄だと常に黄色になってしまうため)
       over: !inp.nt && t2 > 0 && actual > t2 + 1e-9, tap: t2,
-      sw: inp.sw ? qty * (inp.nt ? swN : 1) : 0,
-      pw: inp.nt ? qty * pwN : (inp.pw ? qty : 0),
+      noWasher,
+      sw: useSW ? qty * (inp.nt ? swN : 1) : 0,
+      pw: inp.nt ? qty * pwN : (usePW ? qty : 0),
       nt: inp.nt ? qty : 0,
     };
   }
@@ -174,7 +182,7 @@
     return h.toString(36);
   }
 
-  const api = { STANDARDS_VERSION, MASTER, BUILTIN_PARTS, BUILTIN_SETS, DEFAULT_SIZES, thicknessOf, calcLength, autoCorr, aggregate, xround, partsHash };
+  const api = { STANDARDS_VERSION, MASTER, BUILTIN_PARTS, BUILTIN_SETS, DEFAULT_SIZES, thicknessOf, calcLength, isCountersunk, autoCorr, aggregate, xround, partsHash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,5 +1,5 @@
 /* オフライン用: アプリ本体をキャッシュ。更新したら VERSION を上げる */
-const VERSION = 'bolcalq-v24';
+const VERSION = 'bolcalq-v29';
 const FILES = ['./', 'donchan.png','index.html', 'style.css', 'engine.js', 'numpad.js', 'manual.html', 'LICENSE.txt', 'master.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
