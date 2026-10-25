@@ -126,16 +126,17 @@
 
   // ---------- 描画ルート ----------
   function render() {
-    document.body.classList.toggle('setup', view === 'new');
+    if (!hasOrder() && (view === 'units' || view === 'total')) view = homeView();
+    document.body.classList.toggle('setup', view === 'new' || view === 'quick');
     for (const [id, arr] of [['dlType', S.types], ['dlFinish', S.finishes], ['dlNote', S.notes], ['dlSw', partsOfSlot('sw').map((p) => p.name)], ['dlPw', partsOfSlot('pw').map((p) => p.name)], ['dlNt', partsOfSlot('nt').map((p) => p.name)]]) {
       let dl = document.getElementById(id);
       if (!dl) { dl = h('datalist', { id }); document.body.append(dl); }
       dl.replaceChildren(...arr.map((t) => h('option', { value: t })));
     }
-    document.getElementById('orderBadge').textContent = (S.order ? 'O/N ' + S.order : 'O/N 未設定') + (hasOrder() ? ' ・ ' + activeSet().name : '') + (S.me ? ' ・ ' + S.me : '') + ' ▾';
+    document.getElementById('orderBadge').textContent = (S.order ? 'O/N ' + S.order : (S.quick ? '計算だけ' : 'O/N 未設定')) + (hasOrder() ? ' ・ ' + activeSet().name : '') + (S.me ? ' ・ ' + S.me : '') + ' ▾';
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
     const app = document.getElementById('app');
-    app.replaceChildren(view === 'new' ? viewNewOrder() : view === 'units' ? viewUnits() : view === 'total' ? viewTotal() : view === 'parts' ? viewParts() : view === 'std' ? viewStd() : viewIO());
+    app.replaceChildren(view === 'new' ? viewNewOrder() : view === 'quick' ? viewQuick() : view === 'units' ? viewUnits() : view === 'total' ? viewTotal() : view === 'parts' ? viewParts() : view === 'std' ? viewStd() : viewIO());
   }
   document.getElementById('nav').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -145,6 +146,8 @@
   // ---------- オーダー ----------
   // S.order / S.units / S.sel が「いま開いているオーダー」。ほかのオーダーは S.orders に退避する。
   const hasOrder = () => !!(S.order || S.units.length);
+  // オーダーが無いときの入口 (「計算だけ使う」を選んでいれば、そちら)
+  const homeView = () => (S.quick ? 'quick' : 'new');
   const snapshot = () => ({ id: S.orderId, order: S.order, std: S.pat.active, units: S.units, sel: S.sel });
   const stashCurrent = () => { if (hasOrder()) S.orders.push(snapshot()); };
   const allOrderNos = () => [S.order, ...S.orders.map((o) => o.order)].filter(Boolean);
@@ -188,7 +191,7 @@
       if (!no) { toast('オーダーNo を入力してください'); on.focus(); return; }
       if (allOrderNos().includes(no)) { toast('オーダー ' + no + ' は既にあります。上のオーダー名から切り替えてください'); return; }
       S.me = me.value.trim();
-      startOrder(no, pat.value); view = 'units'; render(); addUnitDialog();
+      S.quick = false; startOrder(no, pat.value); view = 'units'; render(); addUnitDialog();
     };
     on.addEventListener('keydown', (e) => { if (e.key === 'Enter') create(); });
     return h('div', { class: 'panel', style: 'max-width:520px;margin:24px auto' },
@@ -200,8 +203,25 @@
       h('div', { class: 'row', style: 'margin-top:16px' },
         h('button', { class: 'btn primary', onclick: create }, '作成してユニット追加へ'),
         hasOrder() ? h('button', { class: 'btn', onclick: () => { view = 'units'; render(); } }, 'キャンセル') : null),
+      h('div', { style: 'margin-top:16px;padding-top:14px;border-top:1px solid var(--line)' },
+        h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'オーダーを作らず、長さだけ計算したいとき'),
+        h('button', { class: 'btn', onclick: () => { S.quick = true; S.pat.active = pat.value; S.calc.parts = {}; save(); view = 'quick'; render(); } }, 'オーダー登録をスキップして、計算だけ使う')),
       h('p', { class: 'muted', style: 'margin:14px 0 0' }, '配られたファイルから始める場合は ',
         h('a', { href: '#', onclick: (e) => { e.preventDefault(); view = 'io'; render(); } }, '入出力'), ' から取り込めます。'));
+  }
+
+  // オーダー・ユニットを作らず、長さ計算だけ使う (結果は残らない)
+  function viewQuick() {
+    const pat = h('select', { onchange: (e) => { S.pat.active = e.target.value; S.calc.parts = {}; save(); render(); } }, patOptions(S.pat.active));
+    return h('div', {},
+      h('div', { class: 'panel' },
+        h('h2', {}, '計算だけ'),
+        h('p', { class: 'muted', style: 'margin-top:0' }, 'オーダーやユニットを作らずに、長さだけを計算します。結果は残りません。'),
+        h('div', { class: 'field' }, h('label', {}, '規格セット'), pat),
+        h('div', { class: 'row', style: 'margin-top:10px' },
+          h('button', { class: 'btn', onclick: () => { S.quick = false; save(); view = 'new'; render(); } }, 'オーダーを作って管理する'),
+          h('button', { class: 'btn', onclick: () => { view = 'std'; render(); } }, '規格・部品を見る'))),
+      calcPanel(null));
   }
 
   function openOrders() {
@@ -564,7 +584,7 @@
       const r = E.calcLength(cin(), parts());
       const miss = missingFields(), missKeys = miss.map((m) => m[0]);
       addBtn.disabled = !r.ok || miss.length > 0;
-      for (const [k] of REQUIRED) reqIn[k].classList.toggle('invalid', missKeys.includes(k));
+      for (const [k] of REQUIRED) reqIn[k].classList.toggle('invalid', missKeys.includes(k) && !(k === 'qty' && !u));
       qtyMsg.textContent = miss.length ? '入力すると登録できます: ' + miss.map((m) => m[1]).join('・') + ' (0より大きい値)' : '追加後、ボルト数・子材・母材は空に戻ります(他の値は残ります)';
       qtyMsg.classList.toggle('err', miss.length > 0);
       // いまの組み合わせで効かない入力はグレー表示 (入力はできる)。母材/タップ深さは常に通常表示
@@ -645,7 +665,7 @@
       h('select', { onchange: (e) => { c.size = pfNum(e.target.value); save(); refresh(); } },
         sortedSizes().map((sz) => h('option', { value: sz, selected: sz === nz(c.size) }, 'M' + sz))));
 
-    const qtyIn = h('input', { type: 'number', inputmode: 'decimal', step: 'any', value: c.qty, 'aria-label': 'ボルト数', placeholder: '必須',
+    const qtyIn = h('input', { type: 'number', inputmode: 'decimal', step: 'any', value: c.qty, 'aria-label': 'ボルト数', placeholder: u ? '必須' : '任意',
       onfocus: (e) => e.target.select(), oninput: (e) => { c.qty = e.target.value === '' ? '' : pfNum(e.target.value); save(); refresh(); } });
     const qtyMsg = h('span', { class: 'muted' });
     // 計算結果ボックス: Parts No. / ボルト数 / 補正値 もここで入力する
@@ -679,8 +699,8 @@
         swnField, pwnField, area('shim', num('shim', '厚ワッシャ / シム')),
         t1Field, t2Field, depthField,
         area('finish', finishSel), area('note', text('note', '備考', 'dlNote')),        resultBox),
-      h('div', { class: 'row', style: 'margin-top:12px' }, addBtn,
-        qtyMsg));
+      u ? h('div', { class: 'row', style: 'margin-top:12px' }, addBtn,
+        qtyMsg) : null);
     refresh();
     return el;
   }
@@ -1445,7 +1465,7 @@
   normalizeState();
   // 保存データを消されにくくする（ブラウザに「大事なデータ」と伝える。断られても動きは同じ）
   try { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((p) => { if (!p && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch (e) { /* 対応していない端末 */ }
-  if (!hasOrder()) view = 'new';
+  if (!hasOrder()) view = homeView();
 
   // 同じアプリを別のタブでも開いているとき: 向こうで保存されたら、最新の内容を読み込む (後から保存した側が、もう一方の変更を消さないように)
   window.addEventListener('storage', (e) => {
@@ -1453,7 +1473,7 @@
     try {
       S = load(); normalizeState();
       rowSel.clear(); sel.clear(); mobileDetail = false;
-      if (!hasOrder()) view = 'new'; else if (view === 'new') view = 'units';
+      if (!hasOrder()) view = homeView(); else if (view === 'new' || view === 'quick') view = 'units';
       render();
       toast('別のタブでデータが更新されたので、最新の内容を読み込みました');
     } catch (err) { /* 読めなければ、そのまま */ }
