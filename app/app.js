@@ -1488,7 +1488,31 @@
   }
   render();
   if (navigator.onLine) fetchStandards(false);
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+// 新しいバージョンのお知らせ：待機中の新しい版を見つけたら、画面の下に「更新」「あとで」を出す。
+// 「更新」を押したときだけ切り替えて読み直す（作業中に勝手に読み直さない）。
+function setupUpdateNotice(){
+  if(!('serviceWorker' in navigator)||!/^https?:/.test(location.protocol))return;
+  let reloading=false,snooze=0;const hadCtl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloading){reloading=true;location.reload()}});
+  const show=(w)=>{
+    if(!w||!navigator.serviceWorker.controller||document.getElementById('updNotice')||Date.now()<snooze)return;
+    const bar=document.createElement('div');bar.id='updNotice';bar.setAttribute('role','status');
+    bar.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:#1c2330;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 14px;font:14px/1.4 system-ui,"Yu Gothic UI",sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)';
+    const msg=document.createElement('span');msg.textContent='新しいバージョンがあります';
+    const mk=(t,main,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='font:inherit;border:1px solid '+(main?'#4c8dff':'rgba(255,255,255,.35)')+';background:'+(main?'#4c8dff':'transparent')+';color:'+(main?'#06101f':'#fff')+';border-radius:8px;padding:5px 12px;cursor:pointer';b.onclick=fn;return b};
+    bar.append(msg,
+      mk('更新',true,()=>{msg.textContent='更新しています…';w.postMessage('SKIP_WAITING')}),
+      mk('あとで',false,()=>{snooze=Date.now()+30*60*1000;bar.remove()}));
+    document.body.append(bar);
+  };
+  navigator.serviceWorker.register('sw.js').then((reg)=>{
+    if(reg.waiting)show(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')show(w)})});
+    // 開きっぱなしでも気づけるよう、画面に戻ったとき・1時間ごとに新しい版を確認する
+    const chk=()=>reg.update().then(()=>{if(reg.waiting)show(reg.waiting)}).catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+    setInterval(chk,60*60*1000);
+  }).catch(()=>{});
+}
+  setupUpdateNotice();
 })();

@@ -1,10 +1,12 @@
 /* オフライン用: アプリ本体をキャッシュ。更新したら VERSION を上げる */
-const VERSION = 'bolcalq-v31';
+const VERSION = 'bolcalq-v32';
 const FILES = ['./', 'donchan.png','index.html', 'style.css', 'engine.js', 'numpad.js', 'manual.html', 'LICENSE.txt', 'master.json', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 新しい版は待機させ、画面の「更新」で切り替える
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)));
 });
+self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
