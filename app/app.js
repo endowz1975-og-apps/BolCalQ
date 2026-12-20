@@ -1,8 +1,30 @@
-/* BolCalQ UI: オーダー > ユニット > 明細。ユニット単位でJSONを書き出し/取り込みして統合する */
+/* BolCalQ UI: オーダー > ユニット > 明細。ユニット単位でファイル (.bqnyar) を書き出し/取り込みして統合する */
 (function () {
   'use strict';
   const E = window.Engine;
   const KEY = 'bolcalq.v1';
+
+  // ---------- ファイル: Ore-Apps 共通の Nyar 形式 (nyar.js)、拡張子 .bqnyar ----------
+  // ユニットのデータも設定も同じ拡張子で、中身で見分ける。以前の .json も読める
+  const NYAR_APP = 'bolcalq', BQ_EXT = Nyar.ext(NYAR_APP).slice(1);
+  const FILE_ACCEPT = Nyar.accept(NYAR_APP, '.json', 'application/json');
+  const isSettingsFile = (j) => !!j && j.kind === 'settings';
+  const isUnitsFile = (j) => !!j && j.app === 'BolCalQ' && !isSettingsFile(j) && Array.isArray(j.units);
+  // 中身 (オブジェクト) を返す。ほかのアプリのファイルは Nyar.OtherApp、読めなければ Error を投げる
+  async function readBq(f) { const n = await Nyar.read(f, [NYAR_APP]); return JSON.parse(n ? n.manifest : await f.text()); }
+  // 「送る/共有」できればそうし、できなければ保存する。'shared' | 'saved' | 'cancel'
+  async function saveOrShare(name, payload, share) {
+    const blob = await Nyar.build(NYAR_APP, payload);
+    if (share && navigator.canShare && navigator.share) {
+      const f = new File([blob], name, { type: Nyar.type(NYAR_APP) });
+      if (navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f], title: name }); return 'shared'; }
+        catch (e) { if (e.name === 'AbortError') return 'cancel'; /* 共有できなければ保存にフォールバック */ }
+      }
+    }
+    Nyar.save(name, blob);
+    return 'saved';
+  }
 
   // ---------- 状態 ----------
   const DEFAULT_CALC = { type: 'CAP', size: 8, sw: true, pw: true, nt: false, shim: 0, swCountNt: 1, pwCountNt: 0, depth: 1, t1: '', t2: '', corr: 0, autoCorr: true, qty: '', finish: '', note: '-', partNo: '', parts: {} };
@@ -828,7 +850,7 @@
         h('p', { class: 'muted', style: 'margin-bottom:0' }, '「送る/共有」はメール・チャット等を選べます(スマホ向け)。PCでは「ファイルに保存」して添付/共有フォルダへ。'))
         : h('p', { class: 'muted' }, 'ユニットがありません。'));
 
-    const fileIn = h('input', { type: 'file', multiple: true, accept: '.json,application/json', onchange: async (e) => { await doImport([...e.target.files]); e.target.value = ''; } });
+    const fileIn = h('input', { type: 'file', multiple: true, accept: FILE_ACCEPT, onchange: async (e) => { await doImport([...e.target.files]); e.target.value = ''; } });
     const imp = h('div', { class: 'panel' }, h('h2', {}, '取り込み (統合)'),
       h('p', { class: 'muted', style: 'margin-top:0' }, '各担当者のファイルを複数まとめて選べます。同じ Unit No. が既にある場合は、どちらを採用するか選べます。'),
       fileIn);
@@ -880,17 +902,8 @@
     if (!units.length) { toast('書き出すユニットを選んでください'); return; }
     const payload = { app: 'BolCalQ', v: 1, order: S.order, from: S.me, exportedAt: Date.now(), std: { id: activeSet().id, name: activeSet().name, hash: E.partsHash(resolveParts(null)) }, units };
     const label = S.me || (new Set(units.map((u) => u.assignee)).size === 1 && units[0].assignee) || 'units';
-    const name = fileName(label + '_' + units.length + 'units', 'json');
-    const text = JSON.stringify(payload);
-    if (share && navigator.canShare && navigator.share) {
-      const f = new File([text], name, { type: 'application/json' });
-      if (navigator.canShare({ files: [f] })) {
-        try { await navigator.share({ files: [f], title: name }); return; }
-        catch (e) { if (e.name === 'AbortError') return; /* 共有できなければ保存にフォールバック */ }
-      }
-    }
-    download(name, text, 'application/json');
-    toast('ファイルを保存しました');
+    const name = fileName(label + '_' + units.length + 'units', BQ_EXT);
+    if (await saveOrShare(name, payload, share) === 'saved') toast('ファイルを保存しました');
   }
 
   // 取り込み
@@ -898,18 +911,31 @@
 
   async function doImport(files) {
     if (!files.length) return;
-    const incoming = []; const bad = []; const stdWarn = [];
+    const incoming = []; const bad = []; const stdWarn = []; const others = []; const settings = [];
     let orderIn = null; const orders = new Set();
     for (const f of files) {
       try {
-        const j = JSON.parse(await f.text());
-        if (j.app !== 'BolCalQ' || !Array.isArray(j.units)) throw new Error('形式が違います');
+        const j = await readBq(f);
+        if (isSettingsFile(j)) { settings.push(f.name); bad.push(f.name + '(設定)'); continue; }
+        if (!isUnitsFile(j)) throw new Error('形式が違います');
         if (j.order) orders.add(j.order);
         if (j.std && j.std.hash && j.std.hash !== E.partsHash(resolveParts(null))) stdWarn.push((j.from || f.name) + ': ' + (j.std.name || '?'));
         for (const u of j.units) if (u && typeof u === 'object') incoming.push({ u, file: f.name, from: typeof j.from === 'string' ? j.from : '' });
-      } catch (e) { bad.push(f.name); }
+      } catch (e) {
+        if (Nyar.isOtherApp(e)) { others.push(e); bad.push(f.name + '(' + Nyar.apps[e.app].name + '用)'); }
+        else bad.push(f.name);
+      }
     }
-    if (!incoming.length) { toast('取り込めるデータがありません' + (bad.length ? '(' + bad.join(', ') + ')' : '')); return; }
+    if (!incoming.length) {
+      // 全部がほかのアプリのファイル / 設定のファイルなら、どこで使うものかを案内する
+      if (others.length === files.length) { Nyar.showOtherApp(others[0]); return; }
+      if (settings.length === files.length) {
+        modal('設定のファイルです', h('p', {}, '「' + settings.join('」「') + '」は、ユニットのデータではなく設定のファイルです。', h('br'), '「設定」タブの「設定ファイルを取り込み」から取り込んでください。'), [{ label: '閉じる' }]);
+        return;
+      }
+      toast('取り込めるデータがありません' + (bad.length ? '(' + bad.join(', ') + ')' : ''));
+      return;
+    }
     orderIn = [...orders];
     const mismatch = orderIn.length > 1 || (S.order && orderIn.length && orderIn[0] !== S.order);
     const go = () => applyImport(incoming, orderIn, bad);
@@ -952,7 +978,7 @@
       else conflicts.push({ cur, p });
     }
     save();
-    const finish = (extra) => { learnLists(); save(); render(); toast(`追加 ${added + (extra || 0)} / 同一でスキップ ${same}` + (bad.length ? ` / 読めない ${bad.length}` : '') + (noNo ? ` / Unit No.が空の ${noNo} 件は除外` : '')); };
+    const finish = (extra) => { learnLists(); save(); render(); toast(`追加 ${added + (extra || 0)} / 同一でスキップ ${same}` + (bad.length ? ` / 取り込まなかったファイル: ${bad.join(', ')}` : '') + (noNo ? ` / Unit No.が空の ${noNo} 件は除外` : '')); };
     if (!conflicts.length) { finish(0); return; }
 
     const choices = conflicts.map(({ cur, p }) => p.upd > (cur.updatedAt || 0) ? 'incoming' : 'keep');
@@ -1212,7 +1238,7 @@
           h('button', { class: 'btn primary', onclick: () => shareSettings(true) }, '設定を送る / 共有'),
           h('button', { class: 'btn', onclick: () => shareSettings(false) }, '設定をファイルに保存'),
           h('label', { class: 'btn', style: 'display:inline-block;margin:0' }, '設定ファイルを取り込み',
-            h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async (e) => { await importSettingsFile(e.target.files[0]); e.target.value = ''; } }))),
+            h('input', { type: 'file', accept: FILE_ACCEPT, style: 'display:none', onchange: async (e) => { await importSettingsFile(e.target.files[0]); e.target.value = ''; } }))),
         h('p', { class: 'muted', style: 'margin-bottom:0' }, '取り込むときに、反映する項目と「置き換え/追加のみ」を選べます。')),
       window.BolDebug ? window.BolDebug.panel() : null,
     );
@@ -1368,22 +1394,19 @@
       types: S.types, finishes: S.finishes, notes: S.notes,
       parts: S.pat.parts.map((p) => cleanItem('parts', p)), sets: S.pat.sets.map((p) => cleanItem('sets', p)),
     };
-    const name = fileName('設定', 'json'), text = JSON.stringify(payload, null, 1);
-    if (share && navigator.canShare && navigator.share) {
-      const f = new File([text], name, { type: 'application/json' });
-      if (navigator.canShare({ files: [f] })) {
-        try { await navigator.share({ files: [f], title: name }); return; }
-        catch (e) { if (e.name === 'AbortError') return; }
-      }
-    }
-    download(name, text, 'application/json');
-    toast('設定ファイルを保存しました');
+    const name = fileName('設定', BQ_EXT);
+    if (await saveOrShare(name, payload, share) === 'saved') toast('設定ファイルを保存しました');
   }
 
   async function importSettingsFile(f) {
     if (!f) return;
     let j;
-    try { j = JSON.parse(await f.text()); } catch (e) { toast('取り込めません: JSONとして読めません'); return; }
+    try { j = await readBq(f); }
+    catch (e) { if (Nyar.isOtherApp(e)) Nyar.showOtherApp(e); else toast('取り込めません: BolCalQ のファイルとして読めません'); return; }
+    if (isUnitsFile(j)) {
+      modal('ユニットのデータです', h('p', {}, '「' + f.name + '」は、設定ではなくユニットのデータです。', h('br'), '「入出力」タブの「取り込み (統合)」から取り込んでください。'), [{ label: '閉じる' }]);
+      return;
+    }
     const lists = [['types', 'ボルトの種類'], ['finishes', '処理'], ['notes', '備考の候補']]
       .map(([key, label]) => ({ key, label, items: asStrList(j[key]) })).filter((x) => x.items && x.items.length);
     const inc = { parts: Array.isArray(j.parts) ? j.parts.filter(validPart) : [], sets: Array.isArray(j.sets) ? j.sets.filter(validSet) : [] };
@@ -1515,4 +1538,17 @@ function setupUpdateNotice(){
   }).catch(()=>{});
 }
   setupUpdateNotice();
+
+  // インストールしたアプリで .bqnyar をダブルクリックしたとき: ユニットのデータは「取り込み (統合)」、設定は設定の取り込みへ
+  if ('launchQueue' in window) launchQueue.setConsumer(async (p) => {
+    const files = await Promise.all((p.files || []).map((fh) => fh.getFile()));
+    const units = [], settingsFiles = [];
+    for (const f of files) {
+      let j = null;
+      try { j = await readBq(f); } catch (e) { /* 読めない・ほかのアプリのファイルの案内は doImport が出す */ }
+      (isSettingsFile(j) ? settingsFiles : units).push(f);
+    }
+    if (units.length) await doImport(units);
+    else if (settingsFiles.length) await importSettingsFile(settingsFiles[0]);
+  });
 })();
